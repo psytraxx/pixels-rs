@@ -372,7 +372,7 @@ dependencies = [
 [[package]]
 name = "drivers"
 version = "0.15.0"
-source = "git+https://github.com/psytraxx/s3-display-amoled-touch-rs.git?tag=v0.16.0#8f38baae93dbe0b69e31623e6734e16946288097"
+source = "git+https://github.com/psytraxx/s3-display-amoled-touch-rs.git?tag=v0.17.0#4b380fda2adf92e923e667fed4c79beb4202b2e5"
 dependencies = [
  "bitflags 2.13.2",
  "embedded-hal 1.0.0",
@@ -381,6 +381,7 @@ dependencies = [
  "embedded-io-async 0.7.0",
  "libm",
  "log",
+ "maybe-async",
  "num_enum",
 ]
 
@@ -1279,6 +1280,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9"
 dependencies = [
  "regex-automata",
+]
+
+[[package]]
+name = "maybe-async"
+version = "0.2.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "746873a384ad60adc5db74471dfaba74bd278afbdcfd81db93fafcdfc8b5ca0c"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
