@@ -38,15 +38,15 @@ const ROTATION_SPEED: f32 = 0.03;
 
 #[esp_rtos::main]
 async fn main(_spawner: Spawner) -> ! {
-    esp_println::logger::init_logger_from_env();
-
     let peripherals = esp_hal::init(esp_hal::Config::default().with_cpu_clock(CpuClock::_240MHz));
 
-    esp_alloc::heap_allocator!(#[unsafe(link_section = ".dram2_uninit")] size: 73744);
+    esp_log::init_usb!(peripherals);
+
+    esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: 65552);
 
     let timer_group0 = TimerGroup::new(peripherals.TIMG0);
 
-    esp_rtos::start(timer_group0.timer0, peripherals.FROM_CPU_INTR0);
+    esp_rtos::start(timer_group0.timer0);
 
     let i2c = I2c::new(peripherals.I2C0, esp_hal::i2c::master::Config::default())
         .unwrap()

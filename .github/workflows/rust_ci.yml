@@ -26,6 +26,9 @@ jobs:
       - name: Setup Rust
         uses: esp-rs/xtensa-toolchain@v1.7
         with:
+          # Must match the channel in rust-toolchain.toml
+          name: esp-1.100
+          version: 1.100.0.0
           default: true
           buildtargets: esp32s3
           ldproxy: false

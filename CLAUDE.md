@@ -19,6 +19,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Build Commands
 
+**Toolchain:**
+`rust-toolchain.toml` pins the `esp-1.100` channel (esp-rs Xtensa Rust 1.100.0.0). Install it under that name with:
+```sh
+espup install --name esp-1.100 --toolchain-version 1.100.0.0
+```
+CI installs the same name and version via `esp-rs/xtensa-toolchain`; keep the workflow and `rust-toolchain.toml` in step when bumping.
+
 **Setup environment:**
 ```sh
 . ~/export-esp.sh
@@ -105,7 +112,7 @@ This approach achieves 50-60 FPS (3.5× improvement over full-screen updates).
 Note that the cost of step 1 scales with the dirty-tile count, so anything that increases on-screen activity multiplies the per-frame PSRAM clear. Particles are never deactivated, so the pool saturates over time; a change that makes particles reach the boundary faster can push the dirty set toward all 510 tiles, turning each frame into a near-full 256KB clear plus a near-full-screen push and collapsing the frame rate.
 
 **Memory Management:**
-- DRAM heap: 73,744 bytes for general allocations
+- DRAM heap: 65,552 bytes for general allocations, placed in the RAM reclaimed from the bootloader (`#[esp_hal::ram(reclaimed)]`); esp-bootloader-esp-idf 0.7 shrank that region to exactly 65,552 bytes on the S3, so the heap cannot grow there
 - PSRAM (octal mode): ~512KB for framebuffers (2 × 536 × 240 × 2 bytes)
 - DMA buffers: 32,000-byte TX buffer, 32-byte RX buffer (display is write-only)
 - Display staging buffer: 32,000 bytes, sized to match the DMA TX buffer so each flush is a single DMA transaction
@@ -148,6 +155,9 @@ The async CST816x driver (drivers crate) monitors GPIO21 for touch interrupts:
 **PSRAM Access:**
 The `psram_allocator!(peripherals.PSRAM, esp_hal::psram)` macro must be called after heap initialization to enable PSRAM allocations (main.rs). `Vec` allocations made after that point land in PSRAM, which is how both framebuffers are allocated.
 
+**Logging:**
+`esp_log::init_usb!(peripherals)` (right after `esp_hal::init`) routes `log` output over USB-Serial-JTAG, which is the `/dev/ttyACM*` port espflash monitors. esp-println and esp-backtrace's `println` feature are deprecated; esp-backtrace reports panics through `log-04`. The level comes from `ESP_LOG` in `.cargo/config.toml` at build time.
+
 **Power Management:**
 GPIO38 (PMICEN) must be set high to enable the power management IC before display initialization.
 
@@ -165,12 +175,12 @@ The display uses `Rotation::Deg270` with `mirrored: false` to achieve the correc
 
 ## Key Dependencies
 
-- **esp-hal (1.2.2)**: Hardware abstraction layer for ESP32-S3 with PSRAM support
-- **esp-rtos (0.4.0)**: RTOS integration with embassy async runtime, esp-alloc, and esp-radio
+- **esp-hal (1.3.0)**: Hardware abstraction layer for ESP32-S3 with PSRAM support
+- **esp-rtos (0.5.0)**: RTOS integration with embassy async runtime, esp-alloc, and esp-radio
 - **mipidsi (0.10.0)**: MIPI DSI display driver for RM67162
 - **drivers (git tag v0.16.0)**: CST816x async touch controller driver
 - **embedded-graphics (0.8.1)**: 2D graphics primitives and drawing traits
-- **micromath (2.1.0)**: no_std quaternion and vector math
+- **micromath (2.2.0)**: no_std quaternion and vector math
 - **embedded-hal-bus (0.3.0)**: Async SPI device abstraction
 - **static_cell (2.1.1)**: Static cell allocation for DMA buffers
 - **num-traits (0.2.19)**: no_std numeric traits with libm
@@ -200,7 +210,7 @@ Create a `BufferDrawTarget` from `back_buffer` and use embedded-graphics `Drawab
 - Particle speed: Keep the emission velocity normalized to exactly `PARTICLE_SPEED`; scaling it by a random magnitude makes particles reach the ±1.0 boundary far sooner, saturating the pool and the dirty-tile set (see the note under the render cycle)
 
 **Memory Optimization:**
-- Heap size: Adjust `esp_alloc::heap_allocator!(size: 73744)` if more DRAM needed
+- Heap size: the reclaimed-RAM heap is at its 65,552-byte maximum; for more DRAM add a second `esp_alloc::heap_allocator!(size: N)` region in regular DRAM
 - PSRAM allocations: Use `Vec` after calling `psram_allocator!` macro
 - Stack allocations: Large arrays like particle pool use stack; monitor stack usage
 - No allocation rendering: FPS text uses pre-allocated buffer and manual formatting
